@@ -1,3 +1,5 @@
+
+
 import React, { useEffect, useRef } from 'react'
 import * as THREE from "three"
 import { Canvas, useThree } from '@react-three/fiber'
@@ -6,18 +8,17 @@ import gsap from "gsap";
 import { useGSAP } from '@gsap/react';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
-
 const Dog = () => {
-
-
     gsap.registerPlugin(useGSAP())
     gsap.registerPlugin(ScrollTrigger)
 
-
     const model = useGLTF("/model/dog.drc.glb")
+    const isMobile = window.innerWidth <= 768;
 
     useThree(({ camera, scene, gl }) => {
-        camera.position.z = 0.55
+        // Adjust camera position for mobile
+        camera.position.z = isMobile ? 0.8 : 0.55;
+        camera.position.y = isMobile ? 0.1 : 0;
         gl.toneMapping = THREE.ReinhardToneMapping
         gl.outputColorSpace = THREE.SRGBColorSpace
     })
@@ -25,66 +26,31 @@ const Dog = () => {
     const { actions } = useAnimations(model.animations, model.scene)
 
     useEffect(() => {
-        actions[ "Take 001" ].play()
-    }, [ actions ])
+        actions["Take 001"]?.play()
+    }, [actions])
 
-
-
-    const [ normalMap ] = (useTexture([ "/dog_normals.jpg", ]))
+    const [normalMap] = (useTexture(["/dog_normals.jpg",]))
         .map(texture => {
             texture.flipY = false
             texture.colorSpace = THREE.SRGBColorSpace
             return texture
         })
 
-    const [ branchMap, branchNormalMap ] = (useTexture([ "/branches_diffuse.jpeg", "branches_normals.jpeg" ]))
+    const [branchMap, branchNormalMap] = (useTexture(["/branches_diffuse.jpeg", "branches_normals.jpeg"]))
         .map(texture => {
             texture.colorSpace = THREE.SRGBColorSpace
             return texture
         })
 
     const [
-        mat1,
-        mat2,
-        mat3,
-        mat4,
-        mat5,
-        mat6,
-        mat7,
-        mat8,
-        mat9,
-        mat10,
-        mat11,
-        mat12,
-        mat13,
-        mat14,
-        mat15,
-        mat16,
-        mat17,
-        mat18,
-        mat19,
-        mat20
+        mat1, mat2, mat3, mat4, mat5, mat6, mat7, mat8, mat9, mat10,
+        mat11, mat12, mat13, mat14, mat15, mat16, mat17, mat18, mat19, mat20
     ] = (useTexture([
-        "/matcap/mat-1.png",
-        "/matcap/mat-2.png",
-        "/matcap/mat-3.png",
-        "/matcap/mat-4.png",
-        "/matcap/mat-5.png",
-        "/matcap/mat-6.png",
-        "/matcap/mat-7.png",
-        "/matcap/mat-8.png",
-        "/matcap/mat-9.png",
-        "/matcap/mat-10.png",
-        "/matcap/mat-11.png",
-        "/matcap/mat-12.png",
-        "/matcap/mat-13.png",
-        "/matcap/mat-14.png",
-        "/matcap/mat-15.png",
-        "/matcap/mat-16.png",
-        "/matcap/mat-17.png",
-        "/matcap/mat-18.png",
-        "/matcap/mat-19.png",
-        "/matcap/mat-20.png",
+        "/matcap/mat-1.png", "/matcap/mat-2.png", "/matcap/mat-3.png", "/matcap/mat-4.png",
+        "/matcap/mat-5.png", "/matcap/mat-6.png", "/matcap/mat-7.png", "/matcap/mat-8.png",
+        "/matcap/mat-9.png", "/matcap/mat-10.png", "/matcap/mat-11.png", "/matcap/mat-12.png",
+        "/matcap/mat-13.png", "/matcap/mat-14.png", "/matcap/mat-15.png", "/matcap/mat-16.png",
+        "/matcap/mat-17.png", "/matcap/mat-18.png", "/matcap/mat-19.png", "/matcap/mat-20.png",
     ])).map(texture => {
         texture.colorSpace = THREE.SRGBColorSpace
         return texture
@@ -110,8 +76,6 @@ const Dog = () => {
         shader.uniforms.uMatcapTexture1 = material.current.uMatcap1
         shader.uniforms.uMatcapTexture2 = material.current.uMatcap2
         shader.uniforms.uProgress = material.current.uProgress
-
-        // Store reference to shader uniforms for GSAP animation
 
         shader.fragmentShader = shader.fragmentShader.replace(
             "void main() {",
@@ -150,8 +114,8 @@ const Dog = () => {
 
     const dogModel = useRef(model)
 
-
     useGSAP(() => {
+        const mobileMultiplier = isMobile ? 0.5 : 1;
 
         const tl = gsap.timeline({
             scrollTrigger: {
@@ -166,27 +130,34 @@ const Dog = () => {
 
         tl
             .to(dogModel.current.scene.position, {
-                z: "-=0.75",
-                y: "+=0.1"
+                z: `-=${0.75 * mobileMultiplier}`,
+                y: `+=${0.1 * mobileMultiplier}`
             })
             .to(dogModel.current.scene.rotation, {
-                x: `+=${Math.PI / 15}`
+                x: `+=${Math.PI / 15 * mobileMultiplier}`
             })
             .to(dogModel.current.scene.rotation, {
-                y: `-=${Math.PI}`,
-
+                y: `-=${Math.PI * mobileMultiplier}`,
             }, "third")
             .to(dogModel.current.scene.position, {
-                x: "-=0.5",
-                z: "+=0.6",
-                y: "-=0.05"
+                x: `-=${0.5 * mobileMultiplier}`,
+                z: `+=${0.6 * mobileMultiplier}`,
+                y: `-=${0.05 * mobileMultiplier}`
             }, "third")
 
     }, [])
 
     useEffect(() => {
+        const handleTouchStart = (e) => {
+            e.preventDefault();
+        };
 
-        document.querySelector(`.title[img-title="tomorrowland"]`).addEventListener("mouseenter", () => {
+        const titles = document.querySelectorAll('.title');
+        titles.forEach(title => {
+            title.addEventListener('touchstart', handleTouchStart, { passive: false });
+        });
+
+        document.querySelector(`.title[img-title="tomorrowland"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat19
             gsap.to(material.current.uProgress, {
                 value: 0.0,
@@ -197,10 +168,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.title[img-title="navy-pier"]`).addEventListener("mouseenter", () => {
 
+        document.querySelector(`.title[img-title="navy-pier"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat8
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -210,10 +180,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.title[img-title="msi-chicago"]`).addEventListener("mouseenter", () => {
 
+        document.querySelector(`.title[img-title="msi-chicago"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat9
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -223,10 +192,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.title[img-title="phone"]`).addEventListener("mouseenter", () => {
 
+        document.querySelector(`.title[img-title="phone"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat12
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -236,10 +204,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.title[img-title="kikk"]`).addEventListener("mouseenter", () => {
 
+        document.querySelector(`.title[img-title="kikk"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat10
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -249,10 +216,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.title[img-title="kennedy"]`).addEventListener("mouseenter", () => {
 
+        document.querySelector(`.title[img-title="kennedy"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat8
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -262,10 +228,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.title[img-title="opera"]`).addEventListener("mouseenter", () => {
 
+        document.querySelector(`.title[img-title="opera"]`)?.addEventListener("mouseenter", () => {
             material.current.uMatcap1.value = mat13
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -275,10 +240,9 @@ const Dog = () => {
                 }
             })
         })
-        document.querySelector(`.titles`).addEventListener("mouseleave", () => {
 
+        document.querySelector(`.titles`)?.addEventListener("mouseleave", () => {
             material.current.uMatcap1.value = mat2
-            
             gsap.to(material.current.uProgress, {
                 value: 0.0,
                 duration: 0.3,
@@ -288,14 +252,23 @@ const Dog = () => {
                 }
             })
         })
+
+        return () => {
+            titles.forEach(title => {
+                title.removeEventListener('touchstart', handleTouchStart);
+            });
+        };
 
     }, [])
 
-
     return (
         <>
-            <primitive object={model.scene} position={[ 0.25, -0.55, 0 ]} rotation={[ 0, Math.PI / 3.9, 0 ]} />
-            <directionalLight position={[ 0, 5, 5 ]} color={0xFFFFFF} intensity={10} />
+            <primitive 
+                object={model.scene} 
+                position={isMobile ? [0.1, -0.3, 0] : [0.25, -0.55, 0]} 
+                rotation={[0, Math.PI / 3.9, 0]} 
+            />
+            <directionalLight position={[0, 5, 5]} color={0xFFFFFF} intensity={isMobile ? 8 : 10} />
         </>
     )
 }
